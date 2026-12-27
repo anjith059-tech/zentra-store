@@ -10,9 +10,9 @@ interface ToastInfo {
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (product: Product, quantity?: number, selectedColor?: string) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addToCart: (product: Product, quantity?: number, selectedColor?: string, selectedSize?: string) => void;
+  removeFromCart: (productId: string, selectedColor?: string, selectedSize?: string) => void;
+  updateQuantity: (productId: string, quantity: number, selectedColor?: string, selectedSize?: string) => void;
   clearCart: () => void;
   totalItemsCount: number;
   subtotal: number;
@@ -108,36 +108,57 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const addToCart = (product: Product, quantity = 1, selectedColor?: string) => {
+  const addToCart = (product: Product, quantity = 1, selectedColor?: string, selectedSize?: string) => {
     const defaultColor = selectedColor || (product.colors && product.colors.length > 0 ? product.colors[0].name : undefined);
+    const defaultSize = selectedSize || (product.sizes && product.sizes.length > 0 ? product.sizes[0].name : undefined);
 
     setCart((prevCart) => {
-      const existingIndex = prevCart.findIndex(item => item.product.id === product.id && item.selectedColor === defaultColor);
+      const existingIndex = prevCart.findIndex(
+        (item) =>
+          item.product.id === product.id &&
+          item.selectedColor === defaultColor &&
+          item.selectedSize === defaultSize
+      );
 
       if (existingIndex > -1) {
         const updated = [...prevCart];
-        updated[existingIndex].quantity += quantity;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + quantity,
+        };
         return updated;
       }
 
-      return [...prevCart, { product, quantity, selectedColor: defaultColor }];
+      return [...prevCart, { product, quantity, selectedColor: defaultColor, selectedSize: defaultSize }];
     });
 
     showToast(`Added ${product.name} to cart`, 'success');
   };
 
-  const removeFromCart = (productId: string) => {
-    const itemToRemove = cart.find((item) => item.product.id === productId);
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeFromCart = (productId: string, selectedColor?: string, selectedSize?: string) => {
+    const isMatch = (item: CartItem) =>
+      item.product.id === productId &&
+      item.selectedColor === selectedColor &&
+      item.selectedSize === selectedSize;
+    const itemToRemove = cart.find(isMatch);
+    setCart((prev) => prev.filter((item) => !isMatch(item)));
     if (itemToRemove) showToast(`Removed ${itemToRemove.product.name} from cart`, 'info');
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (productId: string, quantity: number, selectedColor?: string, selectedSize?: string) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(productId, selectedColor, selectedSize);
       return;
     }
-    setCart((prev) => prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item)));
+    setCart((prev) =>
+      prev.map((item) =>
+        item.product.id === productId &&
+        item.selectedColor === selectedColor &&
+        item.selectedSize === selectedSize
+          ? { ...item, quantity }
+          : item
+      )
+    );
   };
 
   const clearCart = () => {
@@ -249,12 +270,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       state: newOrder.customer.state,
       city: newOrder.customer.city,
       zipCode: newOrder.customer.zipCode,
-      items: newOrder.items.map((item) => ({
-        name: item.product.name,
-        qty: item.quantity,
-        price: item.product.price.toFixed(2),
-        Variant: item.selectedColor || "Default",
-      })),
+      items: newOrder.items.map((item) => {
+        const variantLabel = [
+          item.selectedColor,
+          item.selectedSize ? `Size: ${item.selectedSize}` : '',
+        ]
+          .filter(Boolean)
+          .join(' / ');
+        return {
+          name: item.product.name,
+          qty: item.quantity,
+          price: item.product.price.toFixed(2),
+          Variant: variantLabel || "Default",
+          Size: item.selectedSize || "",
+        };
+      }),
       subtotal: newOrder.subtotal,
       deliveryCharge: newOrder.deliveryCharge,
       totalPayable: newOrder.grandTotal,

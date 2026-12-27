@@ -62,11 +62,11 @@ export const Orders: React.FC = () => {
         const data = await response.json();
         
         if (data.status === 'success' && Array.isArray(data.orders)) {
-          // Strictly filter by customer email to guarantee only real orders for this specific logged-in user
+          // Strictly filter by customer email: only include orders that explicitly match this user's email
           const cleanUserEmail = currentUserEmail.trim().toLowerCase();
           const verifiedOrders = data.orders.filter((o: Order) => {
             const orderEmail = o.customer?.email || (o as any).email || (o as any).emailAddress;
-            return !orderEmail || orderEmail.trim().toLowerCase() === cleanUserEmail;
+            return typeof orderEmail === 'string' && orderEmail.trim().toLowerCase() === cleanUserEmail;
           });
           setOrders(verifiedOrders);
         } else {
@@ -265,7 +265,7 @@ export const Orders: React.FC = () => {
                   <div className="divide-y divide-slate-100 text-xs font-medium text-slate-700 whitespace-pre-line bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                     {order.itemsString || (
                       order.items?.map((item) => (
-                        `${item.product?.name || 'Product'} ${item.selectedColor ? `[Color: ${item.selectedColor}]` : ''} Qty: ${item.quantity} $${((item.product?.price || 0) * item.quantity).toFixed(2)}`
+                        `${item.product?.name || 'Product'} ${item.selectedColor ? `[Color: ${item.selectedColor}]` : ''} ${item.selectedSize ? `[Size: ${item.selectedSize}]` : ''} Qty: ${item.quantity} $${((item.product?.price || 0) * item.quantity).toFixed(2)}`
                       )).join('\n')
                     )}
                   </div>

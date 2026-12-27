@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Product, Category } from '../types';
+import { Product, ProductSize, Category } from '../types';
 import { ReviewItem } from '../components/ProductReviews';
 import { CATEGORIES as BASE_CATEGORIES } from '../data/mockData';
 import { formatImageUrl, DEFAULT_PRODUCT_IMAGE } from '../utils/imageUtils';
@@ -94,6 +94,62 @@ function parseColorFinish(colorsInput: unknown): {
       variantImage,
     };
   });
+}
+
+function parseSizes(sizesInput: unknown): ProductSize[] {
+  if (!sizesInput) return [];
+
+  if (Array.isArray(sizesInput)) {
+    return sizesInput
+      .map((entry): ProductSize | null => {
+        if (entry && typeof entry === 'object' && 'name' in entry) {
+          const obj = entry as { name?: unknown; price?: unknown; originalPrice?: unknown };
+          const name = String(obj.name || '').trim();
+          if (!name) return null;
+          return {
+            name,
+            price: obj.price !== undefined && obj.price !== '' ? parseNumber(obj.price) : undefined,
+            originalPrice:
+              obj.originalPrice !== undefined && obj.originalPrice !== ''
+                ? parseNumber(obj.originalPrice)
+                : undefined,
+          };
+        }
+        const str = String(entry || '').trim();
+        return str ? { name: str } : null;
+      })
+      .filter((s): s is ProductSize => s !== null);
+  }
+
+  if (typeof sizesInput !== 'string' || !sizesInput.trim()) return [];
+
+  const trimmed = sizesInput.trim();
+  const delimiter = trimmed.includes('|') ? '|' : ',';
+  const rawList = trimmed
+    .split(delimiter)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return rawList
+    .map((entry): ProductSize | null => {
+      const cleaned = entry.replace(/^size\s*:\s*/i, '').trim();
+      const segments = cleaned.split(':').map((s) => s.trim()).filter(Boolean);
+      if (segments.length === 0) return null;
+
+      const name = segments[0];
+      let price: number | undefined = undefined;
+      let originalPrice: number | undefined = undefined;
+
+      if (segments[1] && !isNaN(Number(segments[1].replace(/[^0-9.-]+/g, '')))) {
+        price = parseNumber(segments[1]);
+      }
+      if (segments[2] && !isNaN(Number(segments[2].replace(/[^0-9.-]+/g, '')))) {
+        originalPrice = parseNumber(segments[2]);
+      }
+
+      return { name, price, originalPrice };
+    })
+    .filter((s): s is ProductSize => s !== null);
 }
 
 function parseBoolean(value: unknown, fallback = false): boolean {
@@ -301,6 +357,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           badge: p.badge ? String(p.badge) : undefined,
           inStock: parseBoolean(p.inStock, true),
           colors: parseColorFinish(p.colors),
+          sizes: parseSizes(p.sizes ?? p.size ?? p.Sizes ?? p.Size),
           deliveryTime: p.deliveryTime ? String(p.deliveryTime) : '3 - 5 Business Days',
           deliveryCharge: (() => {
             if (p.deliveryCharge === undefined || p.deliveryCharge === null || String(p.deliveryCharge).trim() === '') return 0;

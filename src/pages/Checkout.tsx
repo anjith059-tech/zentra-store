@@ -793,7 +793,7 @@ export const Checkout: React.FC = () => {
 
           <div className="divide-y divide-slate-100">
             {cart.map((item, itemIdx) => (
-              <div key={`${item.product.id}-${item.selectedColor || ''}-${itemIdx}`} className="py-2.5 flex items-center justify-between text-xs">
+              <div key={`${item.product.id}-${item.selectedColor || ''}-${item.selectedSize || ''}-${itemIdx}`} className="py-2.5 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-3 min-w-0 pr-2">
                   <img
                     src={item.product.image}
@@ -803,7 +803,15 @@ export const Checkout: React.FC = () => {
                   />
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{item.product.name}</p>
-                    <p className="text-[10px] text-slate-400">Qty: {item.quantity}</p>
+                    <p className="text-[10px] text-slate-400">
+                      {[
+                        item.selectedColor || '',
+                        item.selectedSize ? `Size: ${item.selectedSize}` : '',
+                        `Qty: ${item.quantity}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                   </div>
                 </div>
                 <span className="font-bold text-slate-900 shrink-0">

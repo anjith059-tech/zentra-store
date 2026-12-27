@@ -1,3 +1,9 @@
+export interface ProductSize {
+  name: string;
+  price?: number;
+  originalPrice?: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -24,6 +30,7 @@ export interface Product {
     variantOriginalPrice?: number;
     variantImage?: string;
   }[];
+  sizes?: ProductSize[];
   deliveryTime?: string;
   deliveryCharge?: number | string;
 }
@@ -42,6 +49,7 @@ export interface CartItem {
   product: Product;
   quantity: number;
   selectedColor?: string;
+  selectedSize?: string;
 }
 
 export interface OrderCustomerDetails {

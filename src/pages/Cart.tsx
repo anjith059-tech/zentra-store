@@ -61,7 +61,7 @@ export const Cart: React.FC = () => {
       <div className="space-y-3">
         {cart.map((item) => (
           <div
-            key={item.product.id + (item.selectedColor || '')}
+            key={`${item.product.id}-${item.selectedColor || ''}-${item.selectedSize || ''}`}
             className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-200/60 shadow-sm"
           >
             <Link to={`/product/${item.product.id}`} className="shrink-0">
@@ -82,15 +82,22 @@ export const Cart: React.FC = () => {
                   {item.product.name}
                 </Link>
                 <button
-                  onClick={() => removeFromCart(item.product.id)}
+                  onClick={() => removeFromCart(item.product.id, item.selectedColor, item.selectedSize)}
                   className="text-slate-400 hover:text-rose-500 p-1 shrink-0"
                   aria-label="Remove item"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
-              {item.selectedColor && (
-                <p className="text-[10px] text-slate-400 font-medium">Color: {item.selectedColor}</p>
+              {(item.selectedColor || item.selectedSize) && (
+                <p className="text-[10px] text-slate-400 font-medium">
+                  {[
+                    item.selectedColor ? `Color: ${item.selectedColor}` : '',
+                    item.selectedSize ? `Size: ${item.selectedSize}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
               )}
               <div className="flex items-center justify-between pt-1">
                 <span className="text-sm font-black text-slate-900">
@@ -98,7 +105,7 @@ export const Cart: React.FC = () => {
                 </span>
                 <div className="flex items-center gap-2 bg-slate-100 rounded-xl p-1">
                   <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                    onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.selectedColor, item.selectedSize)}
                     className="w-6 h-6 rounded-lg bg-white text-slate-700 flex items-center justify-center font-bold shadow-xs"
                   >
                     <Minus className="w-3 h-3" />
@@ -107,7 +114,7 @@ export const Cart: React.FC = () => {
                     {item.quantity}
                   </span>
                   <button
-                    onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                    onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.selectedColor, item.selectedSize)}
                     className="w-6 h-6 rounded-lg bg-white text-slate-700 flex items-center justify-center font-bold shadow-xs"
                   >
                     <Plus className="w-3 h-3" />

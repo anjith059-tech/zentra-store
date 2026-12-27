@@ -34,6 +34,9 @@ export const ProductDetail: React.FC = () => {
   const [selectedColor, setSelectedColor] = useState(
     product?.colors && product.colors.length > 0 ? product.colors[0].name : ''
   );
+  const [selectedSize, setSelectedSize] = useState(
+    product?.sizes && product.sizes.length > 0 ? product.sizes[0].name : ''
+  );
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'features'>('features');
   const [isAdded, setIsAdded] = useState(false);
@@ -46,6 +49,9 @@ export const ProductDetail: React.FC = () => {
       setSelectedImage(product.image || '');
       setSelectedColor(
         product.colors && product.colors.length > 0 ? product.colors[0].name : ''
+      );
+      setSelectedSize(
+        product.sizes && product.sizes.length > 0 ? product.sizes[0].name : ''
       );
       setCurrentRating(product.rating || 4.9);
       setCurrentReviewCount(product.reviewCount || 128);
@@ -65,16 +71,21 @@ export const ProductDetail: React.FC = () => {
 
   // --- DYNAMIC VARIANT LOGIC ---
   const activeVariant = product?.colors?.find((c) => c.name === selectedColor);
+  const activeSize = product?.sizes?.find((s) => s.name === selectedSize);
   
   const displayPrice =
-    activeVariant?.variantPrice !== undefined
-      ? activeVariant.variantPrice
-      : (product?.price || 0);
+    activeSize?.price !== undefined
+      ? activeSize.price
+      : activeVariant?.variantPrice !== undefined
+        ? activeVariant.variantPrice
+        : (product?.price || 0);
 
   const displayOriginalPrice =
-    activeVariant?.variantOriginalPrice !== undefined
-      ? activeVariant.variantOriginalPrice
-      : product?.originalPrice;
+    activeSize?.originalPrice !== undefined
+      ? activeSize.originalPrice
+      : activeVariant?.variantOriginalPrice !== undefined
+        ? activeVariant.variantOriginalPrice
+        : product?.originalPrice;
 
   // Switch main image if variant has its own photo
   useEffect(() => {
@@ -127,7 +138,7 @@ export const ProductDetail: React.FC = () => {
       originalPrice: displayOriginalPrice,
       image: activeVariant?.variantImage || product.image,
     };
-    addToCart(productToAdd, quantity, selectedColor);
+    addToCart(productToAdd, quantity, selectedColor, selectedSize);
     setIsAdded(true);
     setTimeout(() => {
       setIsAdded(false);
@@ -141,7 +152,7 @@ export const ProductDetail: React.FC = () => {
       originalPrice: displayOriginalPrice,
       image: activeVariant?.variantImage || product.image,
     };
-    addToCart(productToAdd, quantity, selectedColor);
+    addToCart(productToAdd, quantity, selectedColor, selectedSize);
     navigate('/cart');
   };
 
@@ -331,6 +342,46 @@ export const ProductDetail: React.FC = () => {
                           isSelected ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-600'
                         }`}>
                           ${color.variantPrice.toFixed(2)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] md:text-xs font-bold text-slate-800 tracking-wider uppercase">
+                  Size:
+                </span>
+                <span className="text-xs font-semibold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                  {selectedSize || product.sizes[0].name}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 md:gap-2.5 flex-wrap">
+                {product.sizes.map((size, idx) => {
+                  const isSelected = selectedSize?.toLowerCase() === size.name.toLowerCase();
+                  return (
+                    <button
+                      key={`${size.name}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedSize(size.name)}
+                      className={`flex items-center gap-1.5 min-w-[56px] justify-center px-4 py-2 rounded-xl border text-xs transition-all duration-200 cursor-pointer active:scale-95 ${
+                        isSelected
+                          ? 'border-slate-900 bg-slate-900 text-white font-bold shadow-xs'
+                          : 'border-slate-200 text-slate-700 bg-white hover:border-slate-400 hover:bg-slate-50/80 font-medium'
+                      }`}
+                    >
+                      <span>{size.name}</span>
+                      {size.price !== undefined && size.price !== product.price && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
+                          isSelected ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          ${size.price.toFixed(2)}
                         </span>
                       )}
                     </button>
